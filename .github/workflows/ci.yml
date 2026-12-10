@@ -1,30 +1,110 @@
-name: CI
+
+name: PhysicsBoard CI/CD
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: [master]
+    tags: ['v*']
   pull_request:
-    branches: ["main", "master"]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build-ubuntu:
-    runs-on: ubuntu-latest
+
+  build-linux:
+    name: Linux x64
+    runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install dependencies
         run: |
-          sudo apt update
-          sudo apt install -y \
+          sudo apt-get update
+          sudo apt-get install -y \
             cmake ninja-build g++ pkg-config \
-            libgl1-mesa-dev libx11-dev libxrandr-dev \
-            libxinerama-dev libxcursor-dev libxi-dev \
-            wayland-protocols libwayland-dev
+            libgl1-mesa-dev xorg-dev \
+            libwayland-dev wayland-protocols \
+            libxkbcommon-dev
 
-      - name: Configure
-        run: cmake -S . -B build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGLFW_BUILD_WAYLAND=OFF \
+            -DBUILD_SHARED_LIBS=OFF
 
       - name: Build
-        run: cmake --build build-ci --config Release
+        run: cmake --build build --parallel 2
+
+      - name: Package application
+        run: |
+          mkdir -p dist
+          cp build/PhysicsBoard dist/
+          cp student.html LICENSE.txt README.md dist/
+          tar -czf PhysicsBoard-Linux-x64.tar.gz -C dist .
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: PhysicsBoard-Linux-x64
+          path: PhysicsBoard-Linux-x64.tar.gz
+          if-no-files-found: error
+
+  build-windows:
+    name: Windows x64
+    runs-on: windows-2022
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DBUILD_SHARED_LIBS=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Package application
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist
+          Copy-Item build/Release/PhysicsBoard.exe dist/
+          Copy-Item student.html,LICENSE.txt,README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath PhysicsBoard-Windows-x64.zip
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: PhysicsBoard-Windows-x64
+          path: PhysicsBoard-Windows-x64.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-linux, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v7
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "PhysicsBoard $GITHUB_REF_NAME" \
+            --generate-notes
