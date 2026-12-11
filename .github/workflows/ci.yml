@@ -14,6 +14,10 @@ permissions:
 
 jobs:
 
+  # ==========================================
+  # LINUX BUILD
+  # ==========================================
+
   build-linux:
     name: Linux x64
     runs-on: ubuntu-24.04
@@ -54,6 +58,10 @@ jobs:
           path: PhysicsBoard-Linux-x64.tar.gz
           if-no-files-found: error
 
+  # ==========================================
+  # WINDOWS BUILD
+  # ==========================================
+
   build-windows:
     name: Windows x64
     runs-on: windows-2022
@@ -83,12 +91,18 @@ jobs:
           path: PhysicsBoard-Windows-x64.zip
           if-no-files-found: error
 
+  # ==========================================
+  # ANDROID BUILD
+  # ==========================================
+
   build-android:
     name: Android ARM64 debug
     runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          submodules: recursive
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -102,13 +116,24 @@ jobs:
           packages: platform-tools
 
       - name: Install Android build dependencies
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+        run: |
+          sdkmanager \
+            "platforms;android-36" \
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
 
       - name: Build debug APK
         working-directory: android/android-project
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Package Android APK
+        run: |
+          mkdir -p dist
+          cp android/android-project/app/build/outputs/apk/debug/app-debug.apk \
+            dist/PhysicsBoard-Android-arm64-debug.apk
 
       - name: Verify and package Android APK
         shell: bash
@@ -129,6 +154,10 @@ jobs:
           name: PhysicsBoard-Android-arm64-debug
           path: dist/PhysicsBoard-Android-arm64-debug.apk
           if-no-files-found: error
+
+  # ==========================================
+  # AUTOMATED GITHUB RELEASE
+  # ==========================================
 
   release:
     name: Publish GitHub Release
