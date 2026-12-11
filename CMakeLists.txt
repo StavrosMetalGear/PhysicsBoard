@@ -36,7 +36,7 @@ if(NOT ANDROID)
     list(APPEND IMGUI_BACKENDS ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp)
 endif()
 if(ANDROID OR USE_SDL)
-    list(APPEND IMGUI_BACKENDS ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl.cpp)
+    list(APPEND IMGUI_BACKENDS ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl2.cpp)
 endif()
 
 add_library(imgui_lib STATIC
@@ -60,10 +60,14 @@ if(ANDROID OR USE_SDL)
     FetchContent_Declare(
         sdl2
         GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-        GIT_TAG release-2.28.6
+        GIT_TAG release-2.32.10
     )
     FetchContent_MakeAvailable(sdl2)
-    # imgui_impl_sdl.cpp will use SDL2; link SDL2 to final target when needed
+    target_link_libraries(imgui_lib PUBLIC SDL2::SDL2)
+    if(ANDROID)
+        target_compile_definitions(imgui_lib PRIVATE IMGUI_IMPL_OPENGL_ES3)
+        set_target_properties(imgui_lib PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    endif()
 endif()
 
 # ImPlot
@@ -80,6 +84,9 @@ add_library(implot_lib STATIC
 )
 target_include_directories(implot_lib PUBLIC ${implot_SOURCE_DIR})
 target_link_libraries(implot_lib PUBLIC imgui_lib)
+if(ANDROID)
+    set_target_properties(implot_lib PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
 
 # zlib
 FetchContent_Declare(
@@ -100,8 +107,7 @@ FetchContent_MakeAvailable(nlohmann_json)
 if(NOT ANDROID)
     find_package(OpenGL REQUIRED)
 else()
-    # On Android we'll link against OpenGLES provided by the NDK
-    find_library(GLESv2_LIB GLESv2)
+    find_library(GLESv3_LIB GLESv3)
 endif()
 
 # Only fetch/build uWebSockets on UNIX
@@ -135,10 +141,12 @@ if(UNIX)
         LIBUS_USE_EPOLL
         LIBUS_NO_SSL
     )
+    if(ANDROID)
+        set_target_properties(usockets PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    endif()
 endif()
 
 set(COMMON_SOURCES
-    main.cpp
     BoardApp.cpp
     Board.cpp
     FunctionPlotter.cpp
@@ -152,9 +160,8 @@ set(COMMON_SOURCES
 if(ANDROID)
     # Android uses a separate main that integrates with SDL and OpenGLES
     list(APPEND COMMON_SOURCES main_android.cpp)
-elseif(USE_SDL)
-    # Desktop builds can also opt into SDL main (not added by default)
-    # list(APPEND COMMON_SOURCES main_android.cpp)
+else()
+    list(APPEND COMMON_SOURCES main.cpp)
 endif()
 
 set(COMMON_HEADERS
@@ -225,7 +232,7 @@ target_link_libraries(PhysicsBoard PRIVATE
 )
 
 if(ANDROID)
-    target_link_libraries(PhysicsBoard PRIVATE ${GLESv2_LIB})
+    target_link_libraries(PhysicsBoard PRIVATE ${GLESv3_LIB})
 else()
     target_link_libraries(PhysicsBoard PRIVATE OpenGL::GL)
 endif()
@@ -240,7 +247,7 @@ if(WIN32)
         NOMINMAX
         _CRT_SECURE_NO_WARNINGS
     )
-    target_compile_options(PhysicsBoard PRIVATE /W3)
+    target_compile_options(PhysicsBoard PRIVATE /W3 /EHsc)
     target_link_libraries(PhysicsBoard PRIVATE ws2_32)
 
 elseif(UNIX)

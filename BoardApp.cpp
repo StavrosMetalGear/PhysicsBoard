@@ -1,7 +1,9 @@
 #include "BoardApp.h"
 #include "imgui.h"
 #include "implot.h"
+#ifndef __ANDROID__
 #include <GLFW/glfw3.h>
+#endif
 #include <cmath>
 #include <cstring>
 #include <algorithm>
@@ -152,6 +154,7 @@ void BoardApp::setWindow(GLFWwindow* window) {
 }
 
 void BoardApp::toggleOverlayMode() {
+#ifndef __ANDROID__
     if (!m_window) return;
     m_overlayMode = !m_overlayMode;
 
@@ -179,6 +182,7 @@ void BoardApp::toggleOverlayMode() {
         glfwSetWindowPos(m_window, m_savedWinX, m_savedWinY);
         glfwSetWindowSize(m_window, m_savedWinW, m_savedWinH);
     }
+#endif
 }
 
 ImVec2 BoardApp::boardToScreen(const Point& p) const {

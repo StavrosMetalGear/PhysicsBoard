@@ -2,6 +2,24 @@
   "version": 3,
   "configurePresets": [
     {
+      "name": "ninja-debug",
+      "displayName": "PhysicsBoard Ninja Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "ninja-release",
+      "displayName": "PhysicsBoard Ninja Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
       "hidden": true,
       "name": "Qt",
       "cacheVariables": {
@@ -16,7 +34,7 @@
   ],
   "vendor": {
     "qt-project.org/Presets": {
-      "checksum": "67SmY24ZeVbebyKD0fGfIzb/bGI="
+      "checksum": "FXm78TXaS9zy6gHu48nAHGbFr+M="
     }
   }
 }

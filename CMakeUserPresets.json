@@ -10,7 +10,7 @@
         "CMAKE_CXX_FLAGS": "-DQT_QML_DEBUG"
       },
       "environment": {
-        "QML_DEBUG_ARGS": "-qmljsdebugger=file:{83911840-342b-4c0d-9ebb-fe8a74c834bb},block"
+        "QML_DEBUG_ARGS": "-qmljsdebugger=file:{2d5402ae-c41b-4cef-9d6c-3695d10f258b},block"
       }
     },
     {
@@ -34,7 +34,7 @@
   ],
   "vendor": {
     "qt-project.org/Presets": {
-      "checksum": "zySrQIXzyP9VHFE99eiweb2uByg="
+      "checksum": "UzjNH7xuINdbQfPgWj/mPp1S4RU="
     }
   }
 }

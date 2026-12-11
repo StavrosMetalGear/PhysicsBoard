@@ -1,52 +1,20 @@
-Android port notes — PhysicsBoard
-================================
+# Android build
 
-Overview
---------
-This document describes how to prepare Visual Studio and the project to build PhysicsBoard as a native Android app using the Android NDK and CMake. The repo currently targets desktop (GLFW + OpenGL core). Porting requires switching the platform backend (recommended: SDL2) and targeting OpenGL ES.
+The Android project is in `android/android-project`. It uses SDL 2.32.10, OpenGL ES 3, the Android NDK and the existing C++ board code. The debug build targets arm64-v8a devices such as a Pixel phone. Android support is experimental and must be tested on a device.
 
-Prerequisites (on the development machine)
-- Visual Studio Community 2026 with workloads:
-  - "Desktop development with C++"
-  - "Mobile development with C++" (includes Android SDK/NDK support)
-- Android SDK & NDK (can be installed via Visual Studio Installer or Android Studio)
-- Java JDK (for packaging / Gradle, if using Android Studio)
-- CMake (already used by project) and Ninja (generator)
+## Prerequisites
 
-High-level steps
-----------------
-1. Install Visual Studio workloads above and ensure Android SDK/NDK are present.
-2. Replace GLFW desktop backend with SDL2 for Android compatibility (SDL2 provides window, input and lifecycle on Android).
-3. Use ImGui backends: imgui_impl_sdl.cpp + imgui_impl_opengl3.cpp configured for OpenGL ES ("#version 300 es" when targeting GLES3).
-4. Update main loop to use SDL2 initialization on Android. Map touch events to ImGui mouse input and provide an on-screen keyboard via Android IME.
-5. Update CMake to add an Android target that uses the NDK toolchain file. Example cmake flags are in scripts/android_build.ps1.
-6. Add AndroidManifest.xml and packaging metadata if you plan to build an APK (Visual Studio or Android Studio handles packaging step).
+- Android Studio with Android SDK Platform 36, NDK 27.2.12479018 and CMake installed through SDK Manager.
+- JDK 17 or newer, Git, and internet access for the first build.
+- For installation: an Android device with USB debugging enabled and the Android platform-tools (`adb`).
 
-Quick CMake command (PowerShell example)
----------------------------------------
-Set the ANDROID_NDK environment variable to your NDK path, then from repo root:
+## Build and install
 
-    $env:ANDROID_NDK = 'C:\\path\\to\\android-ndk'
-    cmake -G Ninja -B build-android -S . `
-      -DCMAKE_TOOLCHAIN_FILE=$env:ANDROID_NDK\\build\\cmake\\android.toolchain.cmake `
-      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_static
-    cmake --build build-android
+1. Open `android/android-project` in Android Studio and let Gradle sync. The first build downloads Gradle, native dependencies and potentially missing SDK components.
+2. Select the `app` configuration and build a debug APK, or run it on a connected device.
+3. From PowerShell, an alternative is `cd android/android-project` and `./gradlew.bat assembleDebug`. The APK is `app/build/outputs/apk/debug/app-debug.apk`.
+4. Connect the phone with USB debugging enabled, approve the prompt on the phone, and use `adb devices` to confirm it is connected. Install with `adb install -r app/build/outputs/apk/debug/app-debug.apk`, or use Android Studio's Run button.
 
-Notes
------
-- This repo will still build as a desktop app in Visual Studio unchanged. The Android build is an additional CMake target.
-- You will need to add or compile SDL2 for Android; prefer using SDL2's Android project or fetch it in CMake via FetchContent configured for Android.
-- ImPlot is header-only; ensure any GL calls are compatible with GLES.
+The native project can also be edited in Visual Studio, but APK packaging uses Gradle and the Android SDK. Moving the repository between drives does not require a Git commit or push; CMake build folders should be regenerated after moving it.
 
-Deployment to device
---------------------
-1. Enable Developer Options and USB debugging on the Pixel device.
-2. Connect via USB and verify with adb devices.
-3. Use Visual Studio deployment (if configured) or adb install the generated APK.
-
-Next steps I can take now
--------------------------
-- Add a starter CMake Android target (CMakeLists additions) and a PowerShell script to run the Android cmake invocation.
-- Add a minimal SDL2-based main_android.cpp wrapper and ImGui platform initialization notes.
-
-Tell me which of the above you want me to add to the repository now (CMake target + scripts, or Android wrapper + SDL2 integration).
+Touch is mapped to ImGui's mouse input; enter text in the Text field before tapping the board. Pinch gestures and a mobile-friendly layout are not yet verified. The TCP collaboration and WebSocket features also require on-device testing. Do not expose the unauthenticated collaboration servers to the public internet.
